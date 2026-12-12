@@ -12,7 +12,7 @@
 git clone --recurse-submodules https://github.com/MldBOo12/chunfeng-piano-relay.git
 
 克隆完成后，读取仓库的 README.md、docs/使用教程.md 和 docs/给AI的教程.md。
-接下来用 制作/ 里的原流程做视频。我会提供 MIDI 或 MusicXML、曲名、可用的音色库路径，以及需要的封面、背景和字幕。
+接下来用 制作/ 里的原流程做视频。我会发 PDF 或乐谱图片，也可以提供 MIDI / MusicXML、曲名、可用的音色库路径，以及需要的封面、背景和字幕。
 ```
 
 - [原工程使用教程](docs/使用教程.md)
