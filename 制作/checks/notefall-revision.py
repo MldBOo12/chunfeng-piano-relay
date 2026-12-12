@@ -11,7 +11,7 @@ async def main():
         page=await context.new_page()
         page.on('pageerror',lambda e:print('page error', e,flush=True))
         page.on('console',lambda msg:print(msg.text,flush=True) if msg.type=='error' or msg.text.startswith('notefall') else None)
-        await page.goto(os.environ.get('SACRED_STAGE_URL','http://127.0.0.1:4196/relay-sacred-stage.html'),wait_until='domcontentloaded',timeout=45000)
+        await page.goto(os.environ.get('SACRED_STAGE_URL','http://127.0.0.1:4196/sacred-stage.html'),wait_until='domcontentloaded',timeout=45000)
         await page.wait_for_function('window.sacredStage',timeout=45000)
         production_knobs={'bloomEnabled':False,'particlesEnabled':False,'note2dGlow':.12,'note2dGlowRadius':.11,'note2dGlowWhiten':.16,'note2dGlowTail':.19,'previewHighFps':False}
         if os.environ.get('SACRED_KEY_LIGHT_TEST') == 'off':

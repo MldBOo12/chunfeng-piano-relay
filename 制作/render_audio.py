@@ -1,6 +1,7 @@
 """Render the approved YDP at the exact picture times using FluidSynth."""
 import argparse
 import ctypes as c
+import os
 import json
 from pathlib import Path
 import subprocess
@@ -8,11 +9,11 @@ import subprocess
 import numpy as np
 
 ROOT=Path(__file__).resolve().parent
+SOUNDFONT=Path(os.environ['RELAY_SOUNDFONT'])
 RATE=48000
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--timing',type=Path,required=True)
-parser.add_argument('--soundfont',type=Path,required=True)
-parser.add_argument('--output',type=Path,required=True)
+parser.add_argument('--timing',type=Path,default=ROOT/'public/timing.json')
+parser.add_argument('--output',type=Path,default=ROOT/'render/piano.flac')
 options=parser.parse_args()
 
 api=c.CDLL('libfluidsynth.so.3')
@@ -34,7 +35,7 @@ bind('fluid_settings_setint',integer,ptr,string,integer)(settings,b'synth.chorus
 synth=bind('new_fluid_synth',ptr,ptr)(settings)
 assert synth
 try:
-    sf=bind('fluid_synth_sfload',integer,ptr,string,integer)(synth,bytes(options.soundfont),0)
+    sf=bind('fluid_synth_sfload',integer,ptr,string,integer)(synth,bytes(SOUNDFONT),0)
     assert sf>=0
     assert bind('fluid_synth_program_select',integer,ptr,integer,integer,integer,integer)(synth,0,sf,0,0)==0
     for name,value in (('roomsize',.33),('damp',.44),('width',.66),('level',.17)):
@@ -48,12 +49,11 @@ try:
     wave=np.zeros((count,2), dtype=np.float32)
     queue=[]
     for at,end,pitch,velocity,hand,bar,chapter,visual_end in data['notes']:
-        if chapter < 0 and data.get('has_recording',False):
+        if chapter < 0:
             continue
         queue.append((round(at*RATE),2,pitch,velocity))
         queue.append((round(end*RATE),0,pitch,0))
     queue += [(round(t*RATE),1,64,v) for t,v in data['pedal']]
-    queue=[item for item in queue if 0<=item[0]<=count]
     queue.append((count,3,0,0))
     pos=0
     for until,kind,key,value in sorted(queue):
@@ -68,7 +68,7 @@ try:
         elif kind==2:
             on(synth,0,key,value)
     peak=np.max(np.abs(wave))
-    wave *= min(2.8,.84/max(float(peak),1e-9))
+    wave *= min(2.8,.84/peak)
     subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(RATE),'-ac','2','-i','-',
                    '-c:a','flac','-sample_fmt','s32','-bits_per_raw_sample','24',str(options.output)],
                    input=wave.tobytes(),check=True)

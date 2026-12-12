@@ -3,7 +3,7 @@
 from bisect import bisect_right
 from pathlib import Path
 import argparse
-import os
+import ctypes
 import json
 import math
 import sys
@@ -15,13 +15,13 @@ import numpy as np
 import skia
 
 
-ROOT=Path(os.environ.get('RELAY_WORK_DIR','work')).resolve()
+ROOT=Path(__file__).resolve().parents[1]
 W,H=1080,1920
 DATA=json.loads((ROOT/'public/timing.json').read_text())
 FPS=60
 TOTAL=round(DATA['duration']*FPS)
 PITCH_MIN=min(n[2] for n in DATA['notes'])
-PITCH_MAX=max(PITCH_MIN+1,max(n[2] for n in DATA['notes']))
+PITCH_MAX=max(n[2] for n in DATA['notes'])
 BODY_ACCENT=(1.0,1.8,2.1,2.4,1.5,2.3,2.7,4.0,3.4,2.6)
 SAMPLING=skia.SamplingOptions(skia.FilterMode.kLinear,skia.MipmapMode.kNone)
 RGBA=skia.ColorType.kRGBA_8888_ColorType
@@ -80,7 +80,7 @@ class Film:
         self.stamps=[e[0] for e in self.notes]
         self.entrance=DATA['switches']
         self.total=DATA['scoreEnd']-DATA['intro']
-        cjk=skia.Typeface.MakeFromFile(os.environ.get('RELAY_FONT','/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'),int(os.environ.get('RELAY_FONT_INDEX','2')))
+        cjk=skia.Typeface.MakeFromFile('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',2)
         serif=skia.Typeface('DejaVu Serif')
         self.sans=skia.Font(cjk,21)
         self.serif=skia.Font(serif,22)
@@ -391,8 +391,8 @@ class Film:
         self.subtitle(t)
         wx=50+780*(.5-.5*math.cos(t*.137))
         wy=116+1610*(.5-.5*math.cos(t*.104+.82))
-        self.text(DATA.get('watermark','春风吹'),wx+1,wy+1,self.watermark_font,rgba('#101326',.16))
-        self.text(DATA.get('watermark','春风吹'),wx,wy,self.watermark_font,rgba('#eef4fa',.16))
+        self.text('春风吹',wx+1,wy+1,self.watermark_font,rgba('#101326',.16))
+        self.text('春风吹',wx,wy,self.watermark_font,rgba('#eef4fa',.16))
         elapsed=max(0.,t-DATA['intro'])
         a=self.entrance[active-1] if active else DATA['intro']
         b=self.entrance[active] if active<10 else DATA['scoreEnd']
@@ -420,16 +420,40 @@ class Film:
             self.draw(self.piano,piano_x+shock,piano_y+shock*.5,223,246,(1.-fade*.86)*(.88 if i>=0 else .88*new_opacity))
             self.pose(previous,old_opacity,t,fade,piano_x,piano_y)
             self.pose(incoming,new_opacity,t,fade,piano_x,piano_y)
-        self.text(DATA.get('piano_label','钢琴'),74,1717,self.serif,rgba('#d8c09f'))
+        self.text('YDP Grand Piano',74,1717,self.serif,rgba('#d8c09f'))
         self.text(f'{display(min(elapsed,self.total))} / {display(self.total)}',1000,1717,self.serif,rgba('#d8c09f'),True)
         self.line(74,1740,1000,1740,1,rgba('#a99376',.43))
         canvas.drawCircle(83,1767,4.2,skia.Paint(AntiAlias=True,Color=rgba(artist['color'])))
         bars=len(DATA['markers'])
         bar=min(bars,max(1,bisect_right(DATA['markers'],t)))
-        measure=f'第 {bar:02d} / {bars} 段' if t>=DATA['markers'][0] else '原版片头'
+        measure=f'第 {bar:03d} / {bars} 小节' if t>=DATA['markers'][0] else '原版片头'
         self.text(measure,1000,1776,self.sans,rgba('#c2ccdf'),True)
         self.draw(self.outro,0,681+15*(1-fade),opacity=fade)
         return self.screen.makeImageSnapshot()
+
+class StageBackdrop:
+    def __init__(self, width, height):
+        if (width,height)!=(720,1280):
+            raise ValueError('The backdrop plates require the approved 720 × 1280 stage.')
+        self.width,self.height=width,height
+        folder=ROOT/'render/zang-hua-v2'
+        self.clear=(folder/'original-clear.rgba').read_bytes()
+        self.paper=(folder/'new-paper.rgba').read_bytes()
+        if len(self.clear)!=width*height*4 or len(self.paper)!=len(self.clear):
+            raise ValueError('Backdrop plate size does not match the stage.')
+        library=ctypes.CDLL(str(folder/'stage_rebackground.so'))
+        self.replace=library.replace_background
+        self.replace.argtypes=[ctypes.c_void_p,ctypes.c_char_p,ctypes.c_char_p,
+                               ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int]
+        self.replace.restype=None
+        self.frame=bytearray(len(self.clear))
+        self.address=ctypes.addressof(ctypes.c_uint8.from_buffer(self.frame))
+
+    def update(self, pixels):
+        self.frame[:]=pixels
+        self.replace(self.address,self.clear,self.paper,self.width,self.height,1034,1139)
+        return self.frame
+
 
 def main():
     parser=argparse.ArgumentParser()
@@ -446,7 +470,7 @@ def main():
     if args.images is not None and not args.stage_still:
         parser.error('--images requires --stage-still')
     if args.images is None and not args.stage:
-        parser.error('A stage video is required via --stage')
+        parser.error('The approved Notefall video is required via --stage')
     film=Film(args.visual_v2,args.beethoven_strike)
     if args.no_lyrics:
         film.lyrics=[]
@@ -474,12 +498,15 @@ def main():
                                   '-filter_threads','1','-f','rawvideo','-pix_fmt','rgba','-'],
                                  stdout=subprocess.PIPE)
         size=width*height*4
+        backdrop=None
     for f in range(args.start,stop):
         stage=None
         if decoder:
             pixels=decoder.stdout.read(size)
             if len(pixels)!=size:
                 raise RuntimeError(f'Notefall stage ended at frame {f}, expected at least {args.stop} frames.')
+            if backdrop is not None:
+                pixels=backdrop.update(pixels)
             raw=np.frombuffer(pixels,np.uint8).reshape(height,width,4)
             stage=skia.Image.fromarray(raw,colorType=RGBA,alphaType=skia.AlphaType.kOpaque_AlphaType,copy=False)
         frame=film.frame(f,stage)

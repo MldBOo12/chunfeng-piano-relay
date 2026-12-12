@@ -1,0 +1,1 @@
+{"name":"sacred-play-video","private":true,"type":"module","dependencies":{"@remotion/cli":"4.0.548","@remotion/media":"4.0.548","@remotion/renderer":"4.0.548","@remotion/bundler":"4.0.548","remotion":"4.0.548","react":"19.1.1","react-dom":"19.1.1","three":"0.179.1","pixi.js":"8.12.0"}}

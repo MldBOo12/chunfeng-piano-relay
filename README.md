@@ -1,44 +1,23 @@
-# 春风吹 · 十位大师钢琴接力
+# 春风吹 · 十位大师钢琴接力原工程
 
-把一份 MIDI 做成十位作曲家依次接棒的竖屏视频。交棒、手部动画、键盘、字幕和贝多芬的两次重击共用同一条时间线。默认导出 1080×1920、60 fps MP4，同时生成封面和演奏 MIDI。
+这是「春风吹」系列的制作工程，包含实际成片使用的 3D 钢琴舞台配置、合成脚本、头像和人物分层、手部动作、封面模板及时间线配方。Notefall 固定在原工程所用的提交，原制作的键盘和导出改动保存在补丁中。
 
-## 快速开始
+## 让 Agent 拉下完整仓库
 
-在 Debian 或 Ubuntu 上安装 Python 3.10+、FFmpeg（含 libx264）、FluidSynth 和 Noto CJK 字体。下面的示例生成一段原创旋律，再完成渲染与合成。
+在 WorkBuddy 等可以操作本地目录的 Agent 里打开你存放项目的文件夹，发送下面的任务。确认客户端提示中的工作目录和命令。
 
-```bash
-sudo apt install python3-venv ffmpeg libfluidsynth3 fonts-noto-cjk
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+```text
+把我的原工程完整克隆到当前目录，包括固定版本的 Notefall 子模块：
 
-python relay/prepare.py
-./render.sh basic-stage
-./render.sh final /path/to/YDP-GrandPiano-20160804.sf2 work/stage.mp4
+git clone --recurse-submodules https://github.com/MldBOo12/chunfeng-piano-relay.git
+
+克隆完成后，读取仓库的 README.md、docs/使用教程.md 和 docs/给AI的教程.md。
+接下来用 制作/ 里的原流程做视频。我会提供 MIDI 或 MusicXML、曲名、可用的音色库路径，以及需要的封面、背景和字幕。
 ```
 
-YDP Grand Piano 声音库可从 FreePats 获取。解压后将实际的 `.sf2` 路径传给渲染脚本。示例使用内置 2D 键盘，适合检查流程；要使用制作时的 Notefall 3D 钢琴，请走使用教程中的接入流程。 [FreePats 原声钢琴](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html)
+- [原工程使用教程](docs/使用教程.md)
+- [可直接复制给 WorkBuddy 的完整任务](docs/给AI的教程.md)
 
-- `work/final.mp4` 是成片。
-- `work/cover.jpg` 是 3:4 发布封面。
-- `work/performance.mid` 是实际演奏时间线的 MIDI。
-- `work/public/timing.json` 是音符、交棒、重击和踏板的时间线。
+代码按仓库的 MIT 许可发布。Notefall 子模块及相应补丁依上游 PolyForm Shield 1.0.0 条款，见 [许可与署名](NOTEFALL-LICENSE.md)。系列人物与背景随工程提供作示例，保持素材署名。音源、曲谱、歌词和第三方专辑封面由使用者按授权提供。
 
-## 让 Agent 一键跑
-
-首次准备好依赖与音色库后，把下方命令交给 WorkBuddy 或其他能执行本地命令的 Agent。不给 MIDI 参数时会使用仓库的原创旋律。
-
-```bash
-RELAY_SOUNDFONT=/path/to/piano.sf2 ./run.sh song.mid --title '曲名'
-```
-
-## 教程
-
-- [使用教程](docs/使用教程.md)涵盖自备 MIDI、原录音片头、字幕、人物素材和 3D 导出。
-- [直接交给 AI 的教程](docs/给AI的教程.md)可以整页复制给 Codex 或其他能操作本地文件的助手。
-
-## 许可与素材
-
-本仓库的自编代码与文档采用 [MIT 许可](LICENSE)。Notefall 由 ekkx 开发，依其 [PolyForm Shield 1.0.0 许可](https://polyformproject.org/licenses/shield/1.0.0/) 使用。仓库提供制作接入脚本，Notefall 本体由使用者自行取得。
-
-YDP Grand Piano by Roberto / FreePats 采用 CC BY 3.0，基于 Zenph Studios 为 OLPC 录制的 Yamaha Disklavier Pro 采样。项目示例使用自编旋律和程序生成的图形。往期作品的录音、乐谱、肖像和专辑封面各自适用其来源的权利与许可。 [YDP Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html)
+YDP Grand Piano by Roberto / FreePats，基于 Zenph Studios 为 OLPC 录制的 Yamaha Disklavier Pro 采样，CC BY 3.0。 [YDP Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html)

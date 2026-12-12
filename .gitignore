@@ -9,3 +9,16 @@ node_modules/
 *.wav
 *.flac
 *.mp3
+/制作/node_modules/
+/制作/public/timing.json
+/制作/public/take-release.jpg
+/制作/revision/lyrics-aligned.json
+/制作/render/bundle/
+/制作/render/HUD-atlas.png
+/制作/render/*.log
+/制作/render/*.txt
+/制作/交付/
+*.pdf
+/制作/public/camera.json
+/制作/public/keyframes.json
+/制作/notefall/public/sacred-timing.json
