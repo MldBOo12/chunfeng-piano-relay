@@ -1,0 +1,11 @@
+/work/
+/.venv/
+__pycache__/
+*.pyc
+.env
+node_modules/
+*.sf2
+*.mp4
+*.wav
+*.flac
+*.mp3
